@@ -1,0 +1,16 @@
+[Unit]
+Description=Dynamic output configuration for Wayland
+Documentation=man:kanshi(1) man:kanshi(5)
+PartOf=graphical-session.target
+After=graphical-session.target
+Requisite=graphical-session.target
+
+[Service]
+# Reads ~/.config/kanshi/config. After editing it:
+#     systemctl --user reload kanshi   (same as `kanshictl reload`)
+ExecStart=/usr/bin/kanshi
+ExecReload=/usr/bin/kanshictl reload
+Restart=on-failure
+
+[Install]
+WantedBy=graphical-session.target

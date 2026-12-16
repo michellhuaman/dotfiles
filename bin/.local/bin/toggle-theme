@@ -1,0 +1,76 @@
+#!/bin/sh
+# Toggle the desktop between Catppuccin Mocha (dark) and Latte (light).
+# Usage: toggle-theme [get|toggle|dark|light|sync]
+set -eu
+
+# Accent used by fuzzel and mako. Any of: rosewater flamingo pink mauve red
+# maroon peach yellow green teal sky sapphire blue lavender
+ACCENT=mauve
+
+CFG="$HOME/.config"
+STATE="${XDG_STATE_HOME:-$HOME/.local/state}/theme"
+mkdir -p "$STATE"
+
+current() {
+    case "$(gsettings get org.gnome.desktop.interface color-scheme)" in
+        *prefer-dark*) echo dark ;;
+        *) echo light ;;
+    esac
+}
+
+link() { ln -sfn "$1" "$2"; }   # link TARGET LINKNAME
+
+apply() {   # $1 = dark|light
+    if [ "$1" = light ]; then
+        f=latte; scheme=prefer-light; gtk=adw-gtk3;      icons=Papirus-Light
+    else
+        f=mocha; scheme=prefer-dark;  gtk=adw-gtk3-dark; icons=Papirus-Dark
+    fi
+
+    # Repoint the untracked theme files in the state folder
+    link "$CFG/waybar/themes/$f.css"                             "$STATE/waybar.css"
+    link "$CFG/alacritty/themes/catppuccin-$f.toml"              "$STATE/alacritty.toml"
+    link "$CFG/fuzzel/themes/catppuccin-$f/$ACCENT.ini"          "$STATE/fuzzel.ini"
+    link "$CFG/mako/themes/catppuccin-$f/catppuccin-$f-$ACCENT"  "$STATE/mako"
+    link "$CFG/sway/themes/$f.conf"                              "$STATE/sway.conf"
+
+    # Swaylock has no include support: build one file (later lines override earlier ones)
+    { cat "$CFG/swaylock/base.conf"; echo; cat "$CFG/swaylock/themes/$f.conf"; } \
+        > "$STATE/swaylock.conf.tmp"
+    mv "$STATE/swaylock.conf.tmp" "$STATE/swaylock.conf"
+
+    # GTK / libadwaita
+    gsettings set org.gnome.desktop.interface color-scheme "$scheme" 2>/dev/null || true
+    gsettings set org.gnome.desktop.interface gtk-theme "$gtk" 2>/dev/null || true
+    gsettings set org.gnome.desktop.interface icon-theme "$icons" 2>/dev/null || true
+}
+
+reload_apps() {
+    touch "$CFG/alacritty/alacritty.toml"                        # makes alacritty re-read its imports
+    systemctl --user kill -s SIGUSR2 waybar.service 2>/dev/null || true
+    makoctl reload 2>/dev/null || true
+    swaymsg reload >/dev/null 2>&1 || true                       # keep last
+}
+
+case "${1:-get}" in
+    toggle)
+        if [ "$(current)" = dark ]; then apply light; else apply dark; fi
+        reload_apps
+        "$(dirname "$0")/set-wallpaper" || true
+        ;;
+    dark|light)
+        apply "$1"
+        reload_apps
+        "$(dirname "$0")/set-wallpaper" || true
+        ;;
+    sync)   # make pointers match the current gsettings value, no reloads
+        apply "$(current)"
+        ;;
+    get)
+        if [ "$(current)" = light ]; then echo latte; else echo mocha; fi
+        ;;
+    *)
+        echo "usage: toggle-theme [get|toggle|dark|light|sync]" >&2
+        exit 1
+        ;;
+esac

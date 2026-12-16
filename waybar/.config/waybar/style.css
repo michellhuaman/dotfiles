@@ -1,0 +1,93 @@
+/* Catppuccin palette (Mocha/Latte, switched by toggle-theme). */
+@import "../../.local/state/theme/waybar.css";
+
+* {
+    font-family: "JetBrainsMono Nerd Font", "Font Awesome 7 Free";
+    font-size: 13px;
+    min-height: 0;
+    border: none;
+    border-radius: 0;
+}
+
+window#waybar {
+    background: @base;
+    color: @text;
+}
+
+.modules-left,
+.modules-right {
+    padding: 0 6px;
+}
+
+#workspaces button {
+    padding: 0 6px;
+    color: @overlay1;
+    background: transparent;
+}
+#workspaces button.active,
+#workspaces button.focused {
+    color: @mauve;
+}
+#workspaces button.urgent {
+    color: @red;
+}
+#workspaces button:hover {
+    background: @surface0;
+    color: @text;
+    box-shadow: none;
+}
+
+#clock,
+#tray,
+#language,
+#idle_inhibitor,
+#custom-notifications,
+#custom-theme,
+#wireplumber,
+#network,
+#cpu,
+#memory,
+#power-profiles-daemon,
+#battery {
+    padding: 0 8px;
+}
+
+/* Every right-side module (or group) sits in a square-ish pill. */
+.modules-right > widget > * {
+    background: @surface0;
+    border-radius: 4px;
+    margin: 4px 0;
+}
+
+#clock                      { color: @lavender; font-weight: bold; }
+#idle_inhibitor             { color: @overlay1; }
+#idle_inhibitor.activated   { color: @peach; }
+#custom-notifications       { color: @blue; }
+#custom-notifications.dnd   { color: @overlay1; }
+#custom-theme               { color: @yellow; }
+#language                   { color: @flamingo; }
+#wireplumber                { color: @sky; }
+#wireplumber.muted          { color: @overlay1; }
+#network                    { color: @teal; }
+#network.disconnected       { color: @red; }
+#cpu                        { color: @green; }
+#memory                     { color: @mauve; }
+#power-profiles-daemon                      { color: @sapphire; }
+#power-profiles-daemon.performance          { color: @red; }
+#power-profiles-daemon.power-saver          { color: @green; }
+#battery                    { color: @green; }
+#battery.charging           { color: @teal; }
+#battery.warning:not(.charging)  { color: @peach; }
+#battery.critical:not(.charging) { color: @red; }
+
+tooltip {
+    background: @mantle;
+    border: 2px solid @surface1;
+}
+tooltip label {
+    color: @text;
+}
+
+#tray > .needs-attention {
+    background: @red;
+}

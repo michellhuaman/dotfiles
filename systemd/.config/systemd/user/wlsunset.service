@@ -1,0 +1,14 @@
+[Unit]
+Description=Night light for Wayland (wlsunset)
+Documentation=man:wlsunset(1)
+PartOf=graphical-session.target
+After=graphical-session.target
+Requisite=graphical-session.target
+
+[Service]
+# 4000 K between sunset and sunrise in Madrid.
+ExecStart=/usr/bin/wlsunset -l 40.4 -L -3.7 -t 4000 -T 6500
+Restart=on-failure
+
+[Install]
+WantedBy=graphical-session.target

@@ -1,0 +1,29 @@
+#!/usr/bin/env bash
+# Set a random wallpaper matching the current theme.
+# Usage: set-wallpaper
+set -euo pipefail
+
+walls="$HOME/Pictures/wallpapers"
+state="${XDG_STATE_HOME:-$HOME/.local/state}/theme"
+link="$state/wallpaper"
+
+case "$("$(dirname "$0")/toggle-theme" get)" in
+    latte) mode=light ;;
+    *)     mode=dark ;;
+esac
+
+# Pick a random image, excluding the current one
+current=$(readlink "$link" || true)
+new=$(find "$walls/$mode" -type f ! -path "$current" | shuf -n 1)
+
+if [[ -z $new ]]; then
+    echo "set-wallpaper: no other images in $walls/$mode" >&2
+    exit 1
+fi
+
+mkdir -p "$state"
+ln -sfn "$new" "$link"
+
+# reset-failed stops quick repeated presses from hitting systemd's restart limit
+systemctl --user reset-failed swaybg.service 2>/dev/null || true
+systemctl --user restart swaybg.service

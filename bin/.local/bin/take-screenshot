@@ -1,0 +1,94 @@
+#!/usr/bin/env bash
+# take-screenshot - take screenshots on sway (needs: grim slurp wl-clipboard libnotify jq)
+# Saves to $SCREENSHOT_DIR (default ~/Pictures/Screenshots) and copies to the clipboard.
+set -euo pipefail
+
+DIR="${SCREENSHOT_DIR:-$HOME/Pictures/Screenshots}"
+
+usage() {
+    cat <<'EOF'
+Usage: take-screenshot MODE [OPTIONS]
+
+Modes (pick one):
+  -s, --screen       focused monitor
+  -a, --all          all monitors
+  -w, --window       focused window
+  -r, --region       drag to select an area (alias: --section)
+
+Options:
+  -c, --clipboard    copy to clipboard only, don't save a file
+  -h, --help         show this help
+
+Environment:
+  SCREENSHOT_DIR     where files are saved (default: ~/Pictures/Screenshots)
+EOF
+}
+
+mode=""
+clipboard=0
+
+while [[ $# -gt 0 ]]; do
+    case $1 in
+        -s|--screen)            mode=screen ;;
+        -a|--all)               mode=all ;;
+        -w|--window)            mode=window ;;
+        -r|--region|--section)  mode=region ;;
+        -c|--clipboard)         clipboard=1 ;;
+        -h|--help)              usage; exit 0 ;;
+        *) echo "take-screenshot: unknown option: $1" >&2; usage >&2; exit 2 ;;
+    esac
+    shift
+done
+
+if [[ -z $mode ]]; then
+    usage >&2
+    exit 2
+fi
+
+# --- Dependencies ---
+needed=(grim wl-copy notify-send swaymsg jq)
+[[ $mode == region ]] && needed+=(slurp)
+for cmd in "${needed[@]}"; do
+    if ! command -v "$cmd" >/dev/null; then
+        echo "take-screenshot: missing dependency: $cmd" >&2
+        exit 1
+    fi
+done
+
+# --- Work out what to capture ---
+grim_args=()
+case $mode in
+    screen)
+        output=$(swaymsg -t get_outputs | jq -r '.[] | select(.focused) | .name')
+        grim_args=(-o "$output")
+        ;;
+    all)
+        ;;
+    window)
+        geometry=$(swaymsg -t get_tree | jq -r '
+            .. | objects | select(.focused == true and .pid != null)
+            | "\(.rect.x),\(.rect.y) \(.rect.width)x\(.rect.height)"' | head -n1)
+        if [[ -z $geometry ]]; then
+            notify-send "Screenshot failed" "No focused window"
+            exit 1
+        fi
+        grim_args=(-g "$geometry")
+        ;;
+    region)
+        # Exit quietly if the selection is cancelled (Escape / right-click)
+        geometry=$(slurp) || exit 0
+        grim_args=(-g "$geometry")
+        ;;
+esac
+
+# --- Capture ---
+if (( clipboard )); then
+    grim "${grim_args[@]}" - | wl-copy --type image/png
+    notify-send "Screenshot copied" "$mode → clipboard"
+else
+    mkdir -p "$DIR"
+    file="$DIR/screenshot-$mode-$(date +%F_%H-%M-%S).png"
+    grim "${grim_args[@]}" "$file"
+    wl-copy --type image/png < "$file"
+    notify-send -i "$file" "Screenshot saved" "$file"
+fi

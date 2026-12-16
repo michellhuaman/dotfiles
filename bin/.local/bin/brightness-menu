@@ -1,0 +1,55 @@
+#!/bin/sh
+# Set an external monitor's brightness over DDC/CI, picked in fuzzel
+# (Sway Mod+Shift+B).
+#
+# Pick a value from the list, or type one (0-100). Typed text that also matches
+# a list entry ("5" matches "50") selects that entry: press Shift+Return to use
+# exactly what you typed.
+#
+# Needs ddcutil, the i2c-dev kernel module and a monitor that supports VCP code
+# 0x10. With more than one DDC-capable display, set DDC_DISPLAY (numbers from
+# `ddcutil detect`).
+set -eu
+
+display=${DDC_DISPLAY:-1}
+vcp=10   # brightness
+
+notify() { notify-send "Brightness" "$1" 2>/dev/null || true; }
+
+command -v ddcutil >/dev/null 2>&1 || { notify "ddcutil is not installed."; exit 1; }
+
+# `getvcp --brief` prints e.g. "VCP 10 C 60 100" (code, type, current, max).
+if ! out=$(ddcutil --display "$display" --brief getvcp "$vcp" 2>&1); then
+    notify "Failed to read brightness:
+$out"
+    exit 1
+fi
+current=$(echo "$out" | awk '$1 == "VCP" && $3 == "C" {print $4}')
+case $current in
+    '' | *[!0-9]*) notify "Unexpected ddcutil output:
+$out"; exit 1 ;;
+esac
+
+# Steps of 10, with the one nearest the current value preselected.
+nearest=$(( (current + 5) / 10 * 10 ))
+value=$(seq 100 -10 0 |
+    fuzzel --dmenu --width 24 --lines 11 --select "$nearest" \
+        --prompt "Brightness ($current): " --placeholder "0-100") || exit 0
+
+if [ -z "$value" ] || [ "$value" = "$current" ]; then
+    exit 0
+fi
+
+case $value in
+    *[!0-9]*) notify "Invalid value: '$value'. Enter an integer between 0 and 100."; exit 1 ;;
+esac
+if [ "$value" -gt 100 ]; then
+    notify "Invalid value: '$value'. Enter an integer between 0 and 100."
+    exit 1
+fi
+
+if ! ddcutil --display "$display" setvcp "$vcp" "$value" >/dev/null 2>&1; then
+    notify "Failed to set brightness to $value"
+    exit 1
+fi
+notify "Brightness set to $value"

@@ -1,0 +1,37 @@
+#!/bin/sh
+# Power menu in fuzzel (Sway Mod+Shift+E).
+#
+# Lock goes through logind, so swayidle runs swaylock (and locks again before
+# suspend). Logout quits the running Sway session.
+set -eu
+
+notify() { notify-send "Power menu" "$1" 2>/dev/null || true; }
+
+# Quit Sway (detected from its IPC socket).
+logout() {
+    if [ -n "${SWAYSOCK:-}" ] && [ -S "$SWAYSOCK" ]; then
+        swaymsg exit
+    else
+        notify "Logout: no sway session found"
+        exit 1
+    fi
+}
+
+# Put Nerd Font glyphs directly in the labels; no icon metadata is needed.
+choice=$(printf '%s\n' \
+    '  Lock' \
+    '󰤄  Suspend' \
+    '󰍃  Logout' \
+    '󰜷  Reboot' \
+    '  Shutdown' |
+    fuzzel --dmenu --only-match --minimal-lines --width 20 --prompt "Power: " \
+        --select Suspend) || exit 0
+
+case $choice in
+    *Lock) loginctl lock-session ;;
+    *Suspend) systemctl suspend ;;
+    *Logout) logout ;;
+    *Reboot) systemctl reboot ;;
+    *Shutdown) systemctl poweroff ;;
+    *) notify "Unknown option: $choice"; exit 1 ;;
+esac

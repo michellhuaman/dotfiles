@@ -1,0 +1,40 @@
+#!/bin/sh
+# Switch kanshi's output profile, picked in fuzzel (Sway Mod+Shift+M).
+#
+# Lists the named profiles in the kanshi config, with the current one
+# preselected. kanshi only switches to a profile that matches the connected
+# monitors (e.g. not "laptop" while the external is plugged in); otherwise it
+# refuses and a notification says so.
+set -eu
+
+config=${XDG_CONFIG_HOME:-$HOME/.config}/kanshi/config
+
+notify() { notify-send "Monitor profile" "$1" 2>/dev/null || true; }
+
+command -v kanshictl >/dev/null 2>&1 || { notify "kanshi is not installed."; exit 1; }
+
+# "Current profile: docked" -> docked. Fails if kanshi isn't running.
+if ! status=$(kanshictl status 2>&1); then
+    notify "kanshi is not running (systemctl --user start kanshi):
+$status"
+    exit 1
+fi
+current=$(echo "$status" | sed -n 's/^Current profile: //p')
+
+# Named profiles, in config order: lines like "profile docked {".
+profiles=$(sed -n 's/^[[:space:]]*profile[[:space:]]\{1,\}\([^[:space:]{]\{1,\}\)[[:space:]]*{.*/\1/p' "$config")
+[ -n "$profiles" ] || { notify "No named profiles in $config"; exit 1; }
+lines=$(echo "$profiles" | wc -l)
+
+choice=$(echo "$profiles" |
+    fuzzel --dmenu --only-match --minimal-lines --lines "$lines" --width 24 \
+        --select "$current" --prompt "Monitors (${current:-none}): ") || exit 0
+
+[ "$choice" = "$current" ] && exit 0
+
+if ! out=$(kanshictl switch "$choice" 2>&1); then
+    notify "Can't switch to '$choice' (does it match the connected monitors?)
+$out"
+    exit 1
+fi
+notify "Switched to '$choice'"

@@ -1,0 +1,14 @@
+[Unit]
+Description=MATE PolicyKit authentication agent
+# The package's XDG autostart entry is OnlyShowIn=LXQt, so it never starts
+# under niri: without an agent, GUI programs asking for admin rights fail.
+PartOf=graphical-session.target
+After=graphical-session.target
+Requisite=graphical-session.target
+
+[Service]
+ExecStart=/usr/lib/mate-polkit/polkit-mate-authentication-agent-1
+Restart=on-failure
+
+[Install]
+WantedBy=graphical-session.target

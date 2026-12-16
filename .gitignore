@@ -1,0 +1,24 @@
+# Root-only private/local state; these patterns are anchored to this repository root.
+/.aws/
+/.codex/
+/.agents/
+/.ssh/
+/.local/
+/local/
+
+# Credential and machine-authentication files, wherever they appear.
+**/.env
+**/id_rsa
+**/id_ed25519
+**/known_hosts
+**/authorized_keys
+
+# Generated runtime and editor artifacts, wherever they appear.
+**/*.log
+**/*.swp
+**/*.swo
+**/*~
+**/*.bak
+**/*.orig
+.DS_Store
+Thumbs.db

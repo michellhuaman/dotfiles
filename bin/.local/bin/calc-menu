@@ -1,0 +1,71 @@
+#!/bin/sh
+# Calculator in fuzzel (Sway Mod+C), backed by qalc (libqalculate).
+#
+# Type an expression and press Enter: the result shows in the prompt and you
+# can type the next one. qalc understands units, percentages, currencies and
+# functions ("150 * 20%", "5 km to mi", "sqrt(2)"), and `ans` is the previous
+# result. After a result, a "Copy" entry is listed: Enter on an empty line
+# picks it, copies the result and quits. Esc quits.
+set -eu
+
+notify() { notify-send -a Calculator "Calculator" "$1" 2>/dev/null || true; }
+
+command -v qalc >/dev/null 2>&1 || { notify "qalc is not installed (package libqalculate)."; exit 1; }
+
+tab=$(printf '\t')
+prompt='calc: '
+result=
+
+# ask: read the next expression. In --prompt-only mode fuzzel ignores Enter
+# on an empty line, so once there is a result, show it as a one-entry list
+# instead: "copy<TAB>label<TAB>". Matching uses the empty third column, so
+# any typed text hides the entry and Enter returns the text; with nothing
+# typed, Enter selects the entry (fuzzel prints the whole line).
+ask() {
+    if [ -z "$result" ]; then
+        fuzzel --dmenu --prompt-only "$prompt" --width 50
+    else
+        printf 'copy\t%s\t\n' "Copy $result" |
+            fuzzel --dmenu --prompt "$prompt" --width 50 --lines 1 \
+                --with-nth 2 --match-nth 3
+    fi
+}
+
+while :; do
+    expr=$(ask) || exit 0
+
+    case $expr in
+        "copy$tab"*)
+            printf '%s' "$result" | wl-copy
+            notify "Copied: $result"
+            exit 0
+            ;;
+        '') continue ;;
+    esac
+
+    # Each qalc run is a fresh process (and it joins all its arguments into
+    # one expression), so its own `ans` can't carry over. Substitute the
+    # previous result instead; it is in qalc's output format, so it parses.
+    shown=$expr
+    if [ -n "$result" ]; then
+        repl=$(printf '%s' "$result" | sed 's/[\/&]/\\&/g')
+        expr=$(printf '%s' "$expr" | sed "s/\bans\b/($repl)/g")
+    fi
+
+    # -t (terse) prints only the value and hides qalc's messages, even when
+    # it misread the input and the value is nonsense; so first run it without
+    # -t to catch those. stdin is /dev/null so a question (e.g. "update the
+    # exchange rates?") can't block it.
+    msg=$(qalc "$expr" </dev/null 2>&1 | grep -m 1 -E '^(error|warning):' || true)
+    if [ -n "$msg" ]; then
+        prompt="$msg  ›  "
+        continue
+    fi
+    out=$(qalc -t "$expr" </dev/null 2>/dev/null | tail -n 1)
+    if [ -z "$out" ]; then
+        prompt='error: no result  ›  '
+        continue
+    fi
+    result=$out
+    prompt="$shown = $result  ›  "
+done

@@ -1,0 +1,343 @@
+# =============================================================================
+# SWAY CONFIG
+# Check after editing: sway --validate
+# Reference: man 5 sway
+#
+# CONTENTS
+#   1. Variables
+#   2. Handled elsewhere (outputs, idle, status bar)
+#   3. Input & focus
+#   4. Appearance
+#   5. Window rules
+#   6. Key bindings
+#        6.1 Basics              6.7 Apps
+#        6.2 Focus & movement    6.8 Session & system
+#        6.3 Workspaces          6.9 Display, theme & notifications
+#        6.4 Layout              6.10 Screenshots
+#        6.5 Scratchpad          6.11 Media & brightness keys
+#        6.6 Resize mode
+#   7. Session services & autostart
+#   8. System includes
+# =============================================================================
+
+# =============================================================================
+# 1. VARIABLES
+# =============================================================================
+
+set $mod Mod4
+
+set $left h
+set $down j
+set $up k
+set $right l
+
+set $term alacritty
+
+set $menu fuzzel
+
+set $fm thunar -w
+
+include /etc/sway/config-vars.d/*
+
+# =============================================================================
+# 2. HANDLED ELSEWHERE
+#  Nothing is configured in this file for these; other tools own them.
+#
+#  Outputs: kanshi handles the monitor layout, so no `output`
+#    lines are needed here. Output names: swaymsg -t get_outputs
+#
+#  Wallpaper: a themed wallpaper is applied by the swaybg systemd user
+#    service.
+#
+#  Idle: locking and monitor power-off are handled by the swayidle systemd
+#    user service (~/.config/swayidle/config), so nothing is started here.
+#
+#  Status bar: Waybar (systemd user service) is the bar. Docs: man 5 sway-bar
+# =============================================================================
+
+# =============================================================================
+# 3. INPUT & FOCUS
+#  Input names: swaymsg -t get_inputs      Docs: man 5 sway-input
+# =============================================================================
+
+# --- Keyboard ---
+input type:keyboard {
+    xkb_layout "us,us"
+    xkb_variant ",intl"
+    xkb_options caps:swapescape,grp:alt_space_toggle
+    xkb_numlock enabled
+}
+
+# --- Touchpad ---
+input type:touchpad {
+    tap enabled
+    dwt enabled
+    accel_profile adaptive
+    pointer_accel 0.2
+}
+
+# --- Mouse ---
+input type:pointer {
+    accel_profile adaptive
+    pointer_accel 0.2
+}
+
+# --- Focus & cursor ---
+focus_follows_mouse no
+mouse_warping none
+seat * hide_cursor when-typing enable
+
+# =============================================================================
+# 4. APPEARANCE
+# =============================================================================
+
+# --- Theme (Mocha/Latte, switched by toggle-theme) ---
+include ~/.local/state/theme/sway.conf
+
+# --- Colors ---
+#                       border    bg        text   indicator child_border
+client.focused          $mauve    $mauve    $base  $mauve    $mauve
+client.focused_inactive $surface  $surface  $text  $surface  $surface
+client.unfocused        $surface  $base     $text  $surface  $surface
+client.urgent           $red      $red      $base  $red      $red
+client.placeholder      $base     $base     $text  $base     $base
+client.background       $base
+
+# --- Fonts ---
+font pango:JetBrainsMono Nerd Font 10
+
+# --- Gaps & Spacing ---
+smart_gaps on
+gaps inner 5
+gaps outer -5
+
+# --- Borders ---
+smart_borders on
+default_border pixel 2
+default_floating_border pixel 2
+
+# --- Cursor ---
+seat seat0 xcursor_theme $cursor 24
+
+# =============================================================================
+# 5. WINDOW RULES
+# =============================================================================
+
+# --- General floating rules ---
+# Native Wayland dialogs usually float on their own; these catch the rest.
+# X11 (XWayland) apps only:
+for_window [window_role="pop-up"] floating enable
+for_window [window_role="bubble"] floating enable
+for_window [window_role="dialog"] floating enable
+for_window [window_type="dialog"] floating enable
+# File choosers
+for_window [app_id="xdg-desktop-portal-gtk"] floating enable
+for_window [title="^(Open|Save) (File|Folder|As)"] floating enable
+# Picture-in-Picture video: float and follow across workspaces
+for_window [title="(?i)^picture.in.picture$"] floating enable, sticky enable
+
+# --- Specific apps & utilities ---
+for_window [app_id="polkit-mate-authentication-agent-1"] floating enable
+for_window [app_id="brave-nngceckbapebfimnlniiiahkandclblb-Default"] floating enable
+for_window [app_id="org.pulseaudio.pavucontrol"] floating enable, resize set 700 640, move position center
+for_window [app_id="blueman-manager"] floating enable, resize set 500 640, move position center
+for_window [class="^bitwarden$"] floating enable, resize set 1000 800, move position center
+for_window [app_id="bitwarden"] floating enable, resize set 1000 800, move position center
+
+# --- Assign apps to workspaces ---
+# Find an app_id with: swaymsg -t get_tree | grep app_id
+assign [app_id="brave-browser"] workspace number 1
+assign [app_id="md.obsidian.Obsidian"] workspace number 2
+assign [app_id="Alacritty"] workspace number 3
+
+# =============================================================================
+# 6. KEY BINDINGS
+# =============================================================================
+
+# --- 6.1 Basics ---
+bindsym $mod+Return exec $term
+
+bindsym $mod+w kill
+
+bindsym $mod+d exec $menu
+
+# Drag floating windows by holding down $mod and left mouse button.
+# Resize them with right mouse button + $mod.
+# Despite the name, also works for non-floating windows.
+# Change normal to inverse to use left mouse button for resizing and right
+# mouse button for dragging.
+floating_modifier $mod normal
+
+bindsym $mod+Shift+c reload
+
+# --- 6.2 Focus & movement ---
+bindsym $mod+$left focus left
+bindsym $mod+$down focus down
+bindsym $mod+$up focus up
+bindsym $mod+$right focus right
+bindsym $mod+Left focus left
+bindsym $mod+Down focus down
+bindsym $mod+Up focus up
+bindsym $mod+Right focus right
+
+bindsym $mod+Shift+$left move left
+bindsym $mod+Shift+$down move down
+bindsym $mod+Shift+$up move up
+bindsym $mod+Shift+$right move right
+bindsym $mod+Shift+Left move left
+bindsym $mod+Shift+Down move down
+bindsym $mod+Shift+Up move up
+bindsym $mod+Shift+Right move right
+
+# Focus the other monitor
+bindsym $mod+comma focus output left
+bindsym $mod+period focus output right
+
+# --- 6.3 Workspaces ---
+bindsym $mod+1 workspace number 1
+bindsym $mod+2 workspace number 2
+bindsym $mod+3 workspace number 3
+bindsym $mod+4 workspace number 4
+bindsym $mod+5 workspace number 5
+bindsym $mod+6 workspace number 6
+bindsym $mod+7 workspace number 7
+bindsym $mod+8 workspace number 8
+bindsym $mod+9 workspace number 9
+bindsym $mod+0 workspace number 10
+
+bindsym $mod+Shift+1 move container to workspace number 1
+bindsym $mod+Shift+2 move container to workspace number 2
+bindsym $mod+Shift+3 move container to workspace number 3
+bindsym $mod+Shift+4 move container to workspace number 4
+bindsym $mod+Shift+5 move container to workspace number 5
+bindsym $mod+Shift+6 move container to workspace number 6
+bindsym $mod+Shift+7 move container to workspace number 7
+bindsym $mod+Shift+8 move container to workspace number 8
+bindsym $mod+Shift+9 move container to workspace number 9
+bindsym $mod+Shift+0 move container to workspace number 10
+# Note: workspaces can have any name you want, not just numbers.
+# We just use 1-10 as the default.
+
+# Jump back to the previous workspace, or scroll through them
+bindsym $mod+Tab workspace back_and_forth
+bindsym --whole-window $mod+button4 workspace prev_on_output
+bindsym --whole-window $mod+button5 workspace next_on_output
+
+# --- 6.4 Layout ---
+# You can "split" the current object of your focus with
+# $mod+b or $mod+v, for horizontal and vertical splits respectively.
+bindsym $mod+b splith
+bindsym $mod+v splitv
+
+# Switch the current container between different layout styles
+bindsym $mod+s layout stacking
+bindsym $mod+t layout tabbed
+bindsym $mod+z layout toggle split
+
+bindsym $mod+f fullscreen
+
+bindsym $mod+Shift+space floating toggle
+
+bindsym $mod+space focus mode_toggle
+
+bindsym $mod+a focus parent
+
+# --- 6.5 Scratchpad ---
+# Sway has a "scratchpad", which is a bag of holding for windows.
+# You can send windows there and get them back later.
+bindsym $mod+Shift+minus move scratchpad
+
+# Show the next scratchpad window or hide the focused scratchpad window.
+# If there are multiple scratchpad windows, this command cycles through them.
+bindsym $mod+minus scratchpad show
+
+# --- 6.6 Resize mode ---
+mode "resize" {
+    bindsym minus     	resize shrink width 5 ppt
+    bindsym Shift+minus resize shrink height 5 ppt
+    bindsym equal     	resize grow width 5 ppt
+    bindsym Shift+equal resize grow height 5 ppt
+
+    bindsym Return mode "default"
+    bindsym Escape mode "default"
+}
+bindsym $mod+r mode "resize"
+
+# --- 6.7 Apps ---
+bindsym $mod+Shift+Return exec brave
+bindsym $mod+Shift+p exec flatpak run com.bitwarden.desktop
+bindsym $mod+e exec $fm
+bindsym $mod+c exec ~/.local/bin/calc-menu
+
+# --- 6.8 Session & system ---
+bindsym $mod+Mod1+minus exec loginctl lock-session
+
+# Exit sway (logs you out of your Wayland session)
+# The powermenu logout action must call `swaymsg exit`.
+bindsym $mod+Shift+e exec ~/.local/bin/power-menu
+
+# Escape hatch if an app (remote desktop, VM) grabs all shortcuts
+bindsym --inhibited $mod+Escape shortcuts_inhibitor disable
+
+# --- 6.9 Display, theme & notifications ---
+bindsym $mod+Shift+t exec ~/.local/bin/toggle-theme toggle
+bindsym $mod+Shift+w exec ~/.local/bin/set-wallpaper
+
+bindsym ctrl+alt+p output * power off
+bindsym ctrl+alt+shift+p output * power on
+bindsym $mod+Shift+b exec ~/.local/bin/brightness-menu
+bindsym $mod+Shift+m exec ~/.local/bin/monitor-menu
+
+bindsym $mod+n exec makoctl dismiss
+bindsym $mod+Shift+n exec makoctl restore
+
+# --- 6.10 Screenshots ---
+# ~/.local/bin/take-screenshot saves to ~/Pictures/Screenshots and copies to the
+# clipboard. Run it with --help for all options.
+bindsym $mod+apostrophe exec ~/.local/bin/take-screenshot --screen
+bindsym $mod+Ctrl+apostrophe exec ~/.local/bin/take-screenshot --window
+bindsym $mod+Shift+apostrophe exec ~/.local/bin/take-screenshot --region
+
+# --- 6.11 Media & brightness keys (--locked: also work on the lock screen) ---
+bindsym --locked XF86AudioRaiseVolume exec wpctl set-volume @DEFAULT_AUDIO_SINK@ 0.1+ -l 1.0
+bindsym --locked XF86AudioLowerVolume exec wpctl set-volume @DEFAULT_AUDIO_SINK@ 0.1-
+bindsym --locked XF86AudioMute exec wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle
+bindsym --locked XF86AudioMicMute exec wpctl set-mute @DEFAULT_AUDIO_SOURCE@ toggle
+
+bindsym --locked XF86AudioPlay exec playerctl play-pause
+bindsym --locked XF86AudioStop exec playerctl stop
+bindsym --locked XF86AudioPrev exec playerctl previous
+bindsym --locked XF86AudioNext exec playerctl next
+
+bindsym --locked XF86MonBrightnessUp exec brightnessctl --class=backlight set +10%
+bindsym --locked XF86MonBrightnessDown exec brightnessctl --class=backlight set 10%-
+
+# =============================================================================
+# 7. SESSION SERVICES & AUTOSTART
+#  From the sway-systemd package: imports the environment and starts
+#  graphical-session.target so the Waybar, Mako, Kanshi, swayidle, wlsunset and
+#  polkit units come up.
+#  Confirm the path with: pacman -Ql sway-systemd | grep session.sh
+# =============================================================================
+
+exec /usr/lib/sway-systemd/session.sh
+# Reload Kanshi whenever Sway reloads: a Sway config reload (swaymsg reload / Mod+Shift+c)
+# unexpectedly resets the monitor configuration applied by Kanshi, so this reapplies it.
+exec_always systemctl --user reload kanshi.service
+
+# --- Autostart apps ---
+# Each one lands on its workspace via the `assign` rules in section 5.
+exec brave
+exec flatpak run md.obsidian.Obsidian
+exec $term
+
+# =============================================================================
+# 8. SYSTEM INCLUDES
+#  Keep systemd, cgroup and XDG autostart helpers; omit the keyboard helper,
+#  which would override the XKB options set in section 3.
+# =============================================================================
+
+include /etc/sway/config.d/10-systemd-cgroups.conf
+include /etc/sway/config.d/10-systemd-session.conf
+include /etc/sway/config.d/50-systemd-user.conf
+include /etc/sway/config.d/95-xdg-desktop-autostart.conf

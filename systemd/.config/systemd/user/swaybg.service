@@ -1,0 +1,15 @@
+# ~/.config/systemd/user/swaybg.service
+[Unit]
+Description=Themed wallpaper for Wayland (swaybg)
+Documentation=man:swaybg(1)
+PartOf=graphical-session.target
+After=graphical-session.target
+Requisite=graphical-session.target
+
+[Service]
+# Image link is updated by set-wallpaper
+ExecStart=/usr/bin/swaybg -m fill -i "%h/.local/state/theme/wallpaper"
+Restart=on-failure
+
+[Install]
+WantedBy=graphical-session.target

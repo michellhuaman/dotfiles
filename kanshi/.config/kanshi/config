@@ -1,0 +1,66 @@
+# kanshi: switches output profiles when monitors are (dis)connected.
+# man 5 kanshi. Run by kanshi.service (systemd/ package); after editing:
+#     systemctl --user reload kanshi   (or: kanshictl reload)
+# Switch by hand between profiles that match the connected outputs:
+#     kanshictl switch dual
+#
+# When several profiles match, the FIRST one in this file wins, so
+# "external-docked" is the default with both connected, and "dual" is opt-in.
+# To make both screens the default instead, move "dual" above "external-docked".
+#
+# Outputs are matched by connector name (eDP-1) or by "make model serial"
+# exactly as the compositor reports it, so profiles can follow a monitor
+# whichever port it is plugged into. Use "*" to match any output.
+#
+# Output options: enable | disable, mode WxH[@RATEHz], position X,Y,
+# scale N, transform normal|90|180|270|flipped..., adaptive_sync on|off.
+# Positions are in logical pixels (after scaling).
+#
+# Each profile restarts wlsunset after applying, because a mode change while
+# wlsunset is running can make the compositor reject its gamma tables.
+
+# Laptop on its own.
+profile laptop {
+    output eDP-1 enable mode 1920x1080 position 0,0 scale 1
+    exec systemctl --user restart wlsunset.service
+}
+
+# External monitor only, laptop screen off.
+profile external-docked {
+    output eDP-1 disable
+    output "Lenovo Group Limited R24e UPAD2261" enable mode 1920x1080@120Hz position 0,0 scale 1
+    exec systemctl --user restart wlsunset.service
+}
+
+# Both screens: laptop on the left, external on the right, tops aligned.
+# For the external on the left: external at 0,0 and eDP-1 at 1920,0.
+profile dual {
+    output eDP-1 enable mode 1920x1080 position 0,0 scale 1
+    output "Lenovo Group Limited R24e UPAD2261" enable mode 1920x1080@120Hz position 1920,0 scale 1
+    exec systemctl --user restart wlsunset.service
+}
+
+# External 4K monitor only, laptop screen off.
+# The wildcard continues to match the same model with any serial number.
+# Scale 1.5 makes 3840x2160 output 2560x1440 logical; 4K runs at 60 Hz.
+profile external-4k-docked {
+    output eDP-1 disable
+    output "Philips Consumer Electronics Company 27B1N3800 *" enable mode 3840x2160@60Hz position 0,0 scale 1.5
+    exec systemctl --user restart wlsunset.service
+}
+
+# External 4K monitor next to the laptop, bottoms aligned.
+# eDP-1 at y = 1440 - 1080 = 360.
+profile external-4k {
+    output eDP-1 enable mode 1920x1080 position 0,360 scale 1
+    output "Philips Consumer Electronics Company 27B1N3800 *" enable mode 3840x2160@60Hz position 1920,0 scale 1.5
+    exec systemctl --user restart wlsunset.service
+}
+
+# Any other external monitor (for example, another desk or a projector):
+# use it next to the laptop at its preferred mode. Keep below named profiles.
+profile other-external {
+    output eDP-1 enable position 0,0
+    output * enable position 1920,0
+    exec systemctl --user restart wlsunset.service
+}

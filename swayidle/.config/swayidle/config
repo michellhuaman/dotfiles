@@ -1,0 +1,11 @@
+# Lock after 5 min, turn monitors off after 10 min.
+timeout 300 'swaylock -f -C ~/.local/state/theme/swaylock.conf'
+timeout 600 'swaymsg "output * power off"' resume 'swaymsg "output * power on"'
+
+# Lock before suspend, and on `loginctl lock-session` (used by the Mod+Alt+Minus keybind).
+before-sleep 'swaylock -f -C ~/.local/state/theme/swaylock.conf'
+lock 'swaylock -f -C ~/.local/state/theme/swaylock.conf'
+after-resume 'swaymsg "output * power on"'
+
+# Tell logind the session is idle after 5 min.
+idlehint 300
