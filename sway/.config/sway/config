@@ -294,6 +294,7 @@ bindsym $mod+Shift+n exec makoctl restore
 # --- 6.10 Screenshots ---
 # ~/.local/bin/take-screenshot saves to ~/Pictures/Screenshots and copies to the
 # clipboard. Run it with --help for all options.
+bindsym Print exec ~/.local/bin/take-screenshot --interactive
 bindsym $mod+apostrophe exec ~/.local/bin/take-screenshot --screen
 bindsym $mod+Ctrl+apostrophe exec ~/.local/bin/take-screenshot --window
 bindsym $mod+Shift+apostrophe exec ~/.local/bin/take-screenshot --region
