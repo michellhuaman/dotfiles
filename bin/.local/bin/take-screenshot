@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# take-screenshot - take screenshots on sway (needs: grim slurp wl-clipboard libnotify jq)
+# take-screenshot - take screenshots on sway (needs: grim slurp wl-clipboard libnotify jq; fuzzel for -i)
 # Saves to $SCREENSHOT_DIR (default ~/Pictures/Screenshots) and copies to the clipboard.
 set -euo pipefail
 
@@ -8,12 +8,14 @@ DIR="${SCREENSHOT_DIR:-$HOME/Pictures/Screenshots}"
 usage() {
     cat <<'EOF'
 Usage: take-screenshot MODE [OPTIONS]
+       take-screenshot -i [-c]
 
 Modes (pick one):
   -s, --screen       focused monitor
   -a, --all          all monitors
   -w, --window       focused window
   -r, --region       drag to select an area (alias: --section)
+  -i, --interactive  choose from a fuzzel menu
 
 Options:
   -c, --clipboard    copy to clipboard only, don't save a file
@@ -26,6 +28,7 @@ EOF
 
 mode=""
 clipboard=0
+interactive=0
 
 while [[ $# -gt 0 ]]; do
     case $1 in
@@ -33,12 +36,38 @@ while [[ $# -gt 0 ]]; do
         -a|--all)               mode=all ;;
         -w|--window)            mode=window ;;
         -r|--region|--section)  mode=region ;;
+        -i|--interactive)       interactive=1 ;;
         -c|--clipboard)         clipboard=1 ;;
         -h|--help)              usage; exit 0 ;;
         *) echo "take-screenshot: unknown option: $1" >&2; usage >&2; exit 2 ;;
     esac
     shift
 done
+
+# --- Interactive menu (overrides any mode flag) ---
+if (( interactive )); then
+    if ! command -v fuzzel >/dev/null; then
+        echo "take-screenshot: missing dependency: fuzzel" >&2
+        exit 1
+    fi
+
+    entries=(Screen "All monitors" Window Region)
+
+    # Exit quietly if the menu is cancelled (Escape)
+    choice=$(printf '%s\n' "${entries[@]}" |
+        fuzzel --dmenu --prompt "Screenshot: " --lines "${#entries[@]}") || exit 0
+
+    case $choice in
+        Screen*)  mode=screen ;;
+        All*)     mode=all ;;
+        Window*)  mode=window ;;
+        Region*)  mode=region ;;
+        *)        exit 0 ;;
+    esac
+
+    # Give the menu time to disappear before capturing
+    sleep 0.2
+fi
 
 if [[ -z $mode ]]; then
     usage >&2
@@ -92,3 +121,4 @@ else
     wl-copy --type image/png < "$file"
     notify-send -i "$file" "Screenshot saved" "$file"
 fi
+
