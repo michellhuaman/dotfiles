@@ -326,6 +326,37 @@ exec /usr/lib/sway-systemd/session.sh
 # unexpectedly resets the monitor configuration applied by Kanshi, so this reapplies it.
 exec_always systemctl --user reload kanshi.service
 
+# --- Session services ---
+#
+# Applications can alternatively be launched directly through Sway instead
+# of being managed by systemd user services.
+#
+# To use direct Sway execution:
+# 1. Comment out the session.sh and Kanshi systemd reload lines above/below.
+# 2. Uncomment the corresponding exec lines below.
+# 3. Disable the associated systemd user services to avoid duplicate processes.
+#
+# Direct launch alternatives:
+#
+# exec swaybg -m fill -i ~/.local/state/theme/wallpaper
+# exec swayidle -w
+# exec kanshi
+# exec wlsunset -l 40.4 -L -3.7 -t 4000 -T 6500
+# exec /usr/lib/mate-polkit/polkit-mate-authentication-agent-1
+#
+# Notes:
+# - exec launches applications when Sway starts.
+# - exec_always launches applications on startup and every config reload.
+# - Direct execution does not provide systemd's restart policies, dependency
+#   management or graphical-session lifecycle integration.
+# - set-wallpaper relies on swaybg.service.
+# - monitor-menu relies on kanshi.service.
+#   Both scripts need adjustments if switching to direct execution.
+# - Kanshi may need a reload after startup, but ensure it is running first.
+#
+# The systemd approach is preferred when service supervision and lifecycle
+# management are desired.
+
 # --- Autostart apps ---
 # Each one lands on its workspace via the `assign` rules in section 5.
 exec brave
