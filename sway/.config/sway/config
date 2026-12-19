@@ -349,8 +349,9 @@ exec_always systemctl --user reload kanshi.service
 # - exec_always launches applications on startup and every config reload.
 # - Direct execution does not provide systemd's restart policies, dependency
 #   management or graphical-session lifecycle integration.
-# - set-wallpaper relies on swaybg.service.
-# - monitor-menu relies on kanshi.service.
+# - set-wallpaper supports both systemd and direct swaybg execution.
+# - monitor-menu communicates directly with kanshi through kanshictl
+#   and works with either launch method.
 #   Both scripts need adjustments if switching to direct execution.
 # - Kanshi may need a reload after startup, but ensure it is running first.
 #
