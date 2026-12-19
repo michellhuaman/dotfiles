@@ -1,4 +1,3 @@
-
 #!/usr/bin/env bash
 # Set a random wallpaper matching the current theme.
 # Usage: set-wallpaper
