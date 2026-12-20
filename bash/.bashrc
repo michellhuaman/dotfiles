@@ -44,6 +44,26 @@ if command -v dircolors >/dev/null 2>&1; then
 fi
 
 #######################################################
+# DISTRO DETECTION
+#######################################################
+
+# Detect the distro family from /etc/os-release (ID and ID_LIKE cover derivatives,
+# e.g. CachyOS reports ID=cachyos, ID_LIKE=arch)
+DISTRO_FAMILY="unknown"
+if [ -r /etc/os-release ]; then
+  . /etc/os-release
+  case " $ID $ID_LIKE " in
+    *" arch "*)                  DISTRO_FAMILY="arch" ;;
+    *" debian "*|*" ubuntu "*)   DISTRO_FAMILY="debian" ;;
+    *" fedora "*|*" rhel "*)     DISTRO_FAMILY="fedora" ;;
+    *" suse "*)                  DISTRO_FAMILY="suse" ;;
+  esac
+  # os-release dumps variables into the shell; clean them up
+  unset ID ID_LIKE NAME VERSION VERSION_ID PRETTY_NAME
+fi
+export DISTRO_FAMILY
+
+#######################################################
 # ALIASES
 #######################################################
 # Precede the command with a \ to bypass an alias
@@ -86,18 +106,28 @@ fi
 # FUNCTIONS
 #######################################################
 
-# System update (pacman, then AUR and Flatpak if present)
+# System update (native package manager for the detected distro, then AUR,
+# Flatpak and Snap if present)
 # Remove any old 'update' alias first so re-sourcing this file doesn't break the function
 unalias update 2>/dev/null
 update() {
   local status=0
-  sudo pacman -Syu || return 1
 
-  # AUR packages, with whichever helper is installed
-  if command -v paru >/dev/null 2>&1; then
-    paru -Sua || status=1
-  elif command -v yay >/dev/null 2>&1; then
-    yay -Sua || status=1
+  case "$DISTRO_FAMILY" in
+    arch)   sudo pacman -Syu || return 1 ;;
+    debian) sudo apt update && sudo apt upgrade || return 1 ;;
+    fedora) sudo dnf upgrade || return 1 ;;
+    suse)   sudo zypper dup || return 1 ;;
+    *)      echo "update: unsupported distro" >&2; return 1 ;;
+  esac
+
+  # AUR packages (Arch only), with whichever helper is installed
+  if [ "$DISTRO_FAMILY" = "arch" ]; then
+    if command -v paru >/dev/null 2>&1; then
+      paru -Sua || status=1
+    elif command -v yay >/dev/null 2>&1; then
+      yay -Sua || status=1
+    fi
   fi
 
   # Update Flatpak apps if Flatpak is installed, then remove the runtimes
@@ -107,9 +137,14 @@ update() {
     flatpak uninstall --unused || status=1
   fi
 
+  # Update Snap packages if snapd is installed
+  if command -v snap >/dev/null 2>&1; then
+    sudo snap refresh || status=1
+  fi
+
   # Arch replaces the kernel in place: once the running kernel's modules are
   # gone, new hardware/modules can't load until a reboot.
-  if [ ! -d "/usr/lib/modules/$(uname -r)" ]; then
+  if [ "$DISTRO_FAMILY" = "arch" ] && [ ! -d "/usr/lib/modules/$(uname -r)" ]; then
     echo "update: the kernel was updated, reboot to finish the update"
   fi
 
