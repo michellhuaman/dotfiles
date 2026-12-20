@@ -1,10 +1,6 @@
 #!/bin/sh
-# Set an external monitor's brightness over DDC/CI, picked in fuzzel
-# (Sway Mod+Shift+B).
-#
-# Pick a value from the list, or type one (0-100). Typed text that also matches
-# a list entry ("5" matches "50") selects that entry: press Shift+Return to use
-# exactly what you typed.
+# Set an external monitor's brightness over DDC/CI, using fuzzel, zenity,
+# or a terminal prompt (in that order).
 #
 # Needs ddcutil, the i2c-dev kernel module and a monitor that supports VCP code
 # 0x10. With more than one DDC-capable display, set DDC_DISPLAY (numbers from
@@ -30,11 +26,29 @@ case $current in
 $out"; exit 1 ;;
 esac
 
-# Steps of 10, with the one nearest the current value preselected.
-nearest=$(( (current + 5) / 10 * 10 ))
-value=$(seq 100 -10 0 |
-    fuzzel --dmenu --width 24 --lines 11 --select "$nearest" \
-        --prompt "Brightness ($current): " --placeholder "0-100") || exit 0
+if command -v fuzzel >/dev/null 2>&1; then
+    nearest=$(( (current + 5) / 10 * 10 ))
+    value=$(seq 100 -10 0 |
+        fuzzel --dmenu --width 24 --lines 11 --select "$nearest" \
+            --prompt "Brightness ($current): " --placeholder "0-100") || exit 0
+elif command -v zenity >/dev/null 2>&1; then
+    # Zenity's scale dialog allows any integer from 0 to 100.
+    value=$(zenity --scale \
+        --title="Brightness" \
+        --text="Set monitor brightness (currently ${current}%)" \
+        --min-value=0 --max-value=100 --step=10 --value="$current") || exit 0
+else
+    # CLI fallback when neither graphical dialog is installed.
+    if [ ! -t 0 ]; then
+        notify "Neither fuzzel nor zenity is installed, and no terminal is available for input."
+        exit 1
+    fi
+
+    printf 'Current brightness: %s%%\n' "$current"
+    printf 'Enter a value from 0 to 100, or press Enter to cancel.\n'
+    printf 'Brightness: '
+    IFS= read -r value || exit 0
+fi
 
 if [ -z "$value" ] || [ "$value" = "$current" ]; then
     exit 0
@@ -53,3 +67,4 @@ if ! ddcutil --display "$display" setvcp "$vcp" "$value" >/dev/null 2>&1; then
     exit 1
 fi
 notify "Brightness set to $value"
+
