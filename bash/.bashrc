@@ -19,7 +19,7 @@ alias off='systemctl poweroff'
 alias rb='systemctl reboot'
 alias zz='systemctl suspend'
 alias da='date "+%Y-%m-%d %A %T %Z"'
-alias update-fw='sudo fwupdmgr refresh && sudo fwupdmgr update'
+alias update-fw='sudo fwupdmgr refresh; sudo fwupdmgr update'
 
 update() {
   if command -v dnf >/dev/null; then
