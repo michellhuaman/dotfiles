@@ -1,8 +1,5 @@
 # ~/.config/alacritty/alacritty.toml
 
-[general]
-import = ["~/.local/state/theme/alacritty.toml"]
-
 [env]
 TERM = "xterm-256color"
 
@@ -34,3 +31,28 @@ chars = "\u001B\r"
 [[keyboard.bindings]]
 key = "F11"
 action = "ToggleFullscreen"
+
+# Theme
+[colors.primary]
+background = "#222226"
+foreground = "#deddda"
+
+[colors.normal]
+black   = "#3a3a40"
+red     = "#ff7b72"
+green   = "#57e389"
+yellow  = "#e5a50a"
+blue    = "#78aeed"
+magenta = "#dc8add"
+cyan    = "#4fd2fd"
+white   = "#c0bfbc"
+
+[colors.bright]
+black   = "#8e8e93"
+red     = "#ff938c"
+green   = "#8ff0a4"
+yellow  = "#f8e45c"
+blue    = "#99c1f1"
+magenta = "#e9a8ea"
+cyan    = "#93e3fd"
+white   = "#f6f5f4"

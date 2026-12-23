@@ -24,7 +24,7 @@ choice=$(printf '%s\n' \
     '󰍃  Logout' \
     '󰜷  Reboot' \
     '  Shutdown' |
-    fuzzel --dmenu --only-match --minimal-lines --width 20 --prompt "Power: " \
+    fuzzel --dmenu --only-match --minimal-lines --prompt "Power: " \
         --select Suspend) || exit 0
 
 case $choice in

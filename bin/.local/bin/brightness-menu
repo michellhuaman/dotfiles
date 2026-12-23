@@ -29,7 +29,7 @@ esac
 if command -v fuzzel >/dev/null 2>&1; then
     nearest=$(( (current + 5) / 10 * 10 ))
     value=$(seq 100 -10 0 |
-        fuzzel --dmenu --width 24 --lines 11 --select "$nearest" \
+        fuzzel --dmenu --lines 11 --select "$nearest" \
             --prompt "Brightness ($current): " --placeholder "0-100") || exit 0
 elif command -v zenity >/dev/null 2>&1; then
     # Zenity's scale dialog allows any integer from 0 to 100.

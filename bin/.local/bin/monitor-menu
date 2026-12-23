@@ -27,7 +27,7 @@ profiles=$(sed -n 's/^[[:space:]]*profile[[:space:]]\{1,\}\([^[:space:]{]\{1,\}\
 lines=$(echo "$profiles" | wc -l)
 
 choice=$(echo "$profiles" |
-    fuzzel --dmenu --only-match --minimal-lines --lines "$lines" --width 24 \
+    fuzzel --dmenu --only-match --minimal-lines --lines "$lines" \
         --select "$current" --prompt "Monitors (${current:-none}): ") || exit 0
 
 [ "$choice" = "$current" ] && exit 0
