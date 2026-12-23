@@ -37,6 +37,8 @@ set $menu fuzzel
 
 set $fm thunar -w
 
+set $browser flatpak run com.brave.Browser
+
 include /etc/sway/config-vars.d/*
 
 # =============================================================================
@@ -91,17 +93,21 @@ seat * hide_cursor when-typing enable
 # 4. APPEARANCE
 # =============================================================================
 
-# --- Theme (Mocha/Latte, switched by toggle-theme) ---
-include ~/.local/state/theme/sway.conf
+# --- Palette (Neutral, matches Waybar) ---
+set $bg     #222226
+set $raised #3a3a40
+set $fg     #deddda
+set $dim    #8e8e93
+set $crit   #ff7b72
 
 # --- Colors ---
-#                       border    bg        text   indicator child_border
-client.focused          $mauve    $mauve    $base  $mauve    $mauve
-client.focused_inactive $surface  $surface  $text  $surface  $surface
-client.unfocused        $surface  $base     $text  $surface  $surface
-client.urgent           $red      $red      $base  $red      $red
-client.placeholder      $base     $base     $text  $base     $base
-client.background       $base
+#                       border   bg       text   indicator child_border
+client.focused          $raised  $raised  $fg    $fg       $dim
+client.focused_inactive $bg      $bg      $dim   $raised   $bg
+client.unfocused        $bg      $bg      $dim   $bg       $bg
+client.urgent           $crit    $crit    $bg    $crit     $crit
+client.placeholder      $bg      $bg      $dim   $bg       $bg
+client.background       $bg
 
 # --- Fonts ---
 font pango:JetBrainsMono Nerd Font 10
@@ -117,7 +123,7 @@ default_border pixel 2
 default_floating_border pixel 2
 
 # --- Cursor ---
-seat seat0 xcursor_theme $cursor 24
+# seat seat0 xcursor_theme $cursor 24
 
 # =============================================================================
 # 5. WINDOW RULES
@@ -264,7 +270,7 @@ mode "resize" {
 bindsym $mod+r mode "resize"
 
 # --- 6.7 Apps ---
-bindsym $mod+Shift+Return exec brave
+bindsym $mod+Shift+Return exec $browser
 bindsym $mod+Shift+p exec flatpak run com.bitwarden.desktop
 bindsym $mod+e exec $fm
 bindsym $mod+c exec ~/.local/bin/calc-menu
@@ -319,48 +325,17 @@ bindsym --locked XF86MonBrightnessDown exec brightnessctl --class=backlight set 
 #  graphical-session.target so the Waybar, Mako, Kanshi, swayidle, wlsunset and
 #  polkit units come up.
 #  Confirm the path with: pacman -Ql sway-systemd | grep session.sh
+#			  rpm -ql sway-systemd | grep session.sh
 # =============================================================================
 
-exec /usr/lib/sway-systemd/session.sh
 # Reload Kanshi whenever Sway reloads: a Sway config reload (swaymsg reload / Mod+Shift+c)
 # unexpectedly resets the monitor configuration applied by Kanshi, so this reapplies it.
 exec_always systemctl --user reload kanshi.service
-
-# --- Session services ---
-#
-# Applications can alternatively be launched directly through Sway instead
-# of being managed by systemd user services.
-#
-# To use direct Sway execution:
-# 1. Comment out the session.sh and Kanshi systemd reload lines above/below.
-# 2. Uncomment the corresponding exec lines below.
-# 3. Disable the associated systemd user services to avoid duplicate processes.
-#
-# Direct launch alternatives:
-#
-# exec swaybg -m fill -i ~/.local/state/theme/wallpaper
-# exec swayidle -w
-# exec kanshi
-# exec wlsunset -l 40.4 -L -3.7 -t 4000 -T 6500
-# exec /usr/lib/mate-polkit/polkit-mate-authentication-agent-1
-#
-# Notes:
-# - exec launches applications when Sway starts.
-# - exec_always launches applications on startup and every config reload.
-# - Direct execution does not provide systemd's restart policies, dependency
-#   management or graphical-session lifecycle integration.
-# - set-wallpaper supports both systemd and direct swaybg execution.
-# - monitor-menu communicates directly with kanshi through kanshictl
-#   and works with either launch method.
-#   Both scripts need adjustments if switching to direct execution.
-# - Kanshi may need a reload after startup, but ensure it is running first.
-#
-# The systemd approach is preferred when service supervision and lifecycle
-# management are desired.
+exec_always ~/.local/bin/toggle-theme sync
 
 # --- Autostart apps ---
 # Each one lands on its workspace via the `assign` rules in section 5.
-exec brave
+exec $browser
 exec flatpak run md.obsidian.Obsidian
 exec $term
 

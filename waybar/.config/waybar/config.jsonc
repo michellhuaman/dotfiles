@@ -79,18 +79,15 @@
         "format-wifi": "  {essid}",
         "format-ethernet": "󰈀 {ipaddr}",
         "format-disconnected": "󰖪 offline",
-        "tooltip-format": "{ifname}: {ipaddr}/{cidr} via {gwaddr}",
-        "on-click-right": "nm-connection-editor"
+        "tooltip-format": "{ifname}: {ipaddr}/{cidr} via {gwaddr}"
     },
     "cpu": {
         "format": " {usage}%",
-        "interval": 5,
-        "on-click": "alacritty --class btop -e btop"
+        "interval": 5
     },
     "memory": {
         "format": "󰍛 {percentage}%",
-        "interval": 5,
-        "on-click": "alacritty --class btop -e btop"
+        "interval": 5
     },
     "power-profiles-daemon": {
         "format": "{icon}",
@@ -107,7 +104,6 @@
         "states": { "warning": 25, "critical": 10 },
         "format": "{icon} {capacity}%",
         "format-charging": "󰂄 {capacity}%",
-        "format-icons": ["", "", "", "", ""],
-        "on-click": "alacritty --class btop -e btop"
+        "format-icons": ["", "", "", "", ""]
     }
 }

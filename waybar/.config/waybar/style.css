@@ -1,5 +1,10 @@
-/* Catppuccin palette (Mocha/Latte, switched by toggle-theme). */
-@import "../../.local/state/theme/waybar.css";
+/* Fixed neutral theme. Color only means something needs attention. */
+@define-color bg     #222226;
+@define-color raised #3a3a40;
+@define-color fg     #deddda;
+@define-color dim    #8e8e93;
+@define-color warn   #e5a50a;
+@define-color crit   #ff7b72;
 
 * {
     font-family: "JetBrainsMono Nerd Font", "Font Awesome 7 Free";
@@ -10,84 +15,69 @@
 }
 
 window#waybar {
-    background: @base;
-    color: @text;
-}
-
-.modules-left,
-.modules-right {
-    padding: 0 6px;
+    background: @bg;
+    color: @fg;
+    /* Keeps the bar's edge visible above dark windows. */
+    border-top: 1px solid @raised;
 }
 
 #workspaces button {
-    padding: 0 6px;
-    color: @overlay1;
+    padding: 0 8px;
+    color: @dim;
     background: transparent;
 }
 #workspaces button.active,
 #workspaces button.focused {
-    color: @mauve;
+    color: @fg;
+    background: @raised;
 }
 #workspaces button.urgent {
-    color: @red;
+    color: @bg;
+    background: @crit;
 }
 #workspaces button:hover {
-    background: @surface0;
-    color: @text;
+    color: @fg;
+    background: @raised;
     box-shadow: none;
 }
+/* Hovering must not hide an urgent workspace. */
+#workspaces button.urgent:hover {
+    color: @bg;
+    background: @crit;
+}
 
+#mode,
 #clock,
 #tray,
 #language,
 #idle_inhibitor,
 #custom-notifications,
-#custom-theme,
 #wireplumber,
 #network,
 #cpu,
 #memory,
 #power-profiles-daemon,
 #battery {
-    padding: 0 8px;
+    padding: 0 6px;
 }
 
-/* Every right-side module (or group) sits in a square-ish pill. */
-.modules-right > widget > * {
-    background: @surface0;
-    border-radius: 4px;
-    margin: 4px 0;
-}
-
-#clock                      { color: @lavender; font-weight: bold; }
-#idle_inhibitor             { color: @overlay1; }
-#idle_inhibitor.activated   { color: @peach; }
-#custom-notifications       { color: @blue; }
-#custom-notifications.dnd   { color: @overlay1; }
-#custom-theme               { color: @yellow; }
-#language                   { color: @flamingo; }
-#wireplumber                { color: @sky; }
-#wireplumber.muted          { color: @overlay1; }
-#network                    { color: @teal; }
-#network.disconnected       { color: @red; }
-#cpu                        { color: @green; }
-#memory                     { color: @mauve; }
-#power-profiles-daemon                      { color: @sapphire; }
-#power-profiles-daemon.performance          { color: @red; }
-#power-profiles-daemon.power-saver          { color: @green; }
-#battery                    { color: @green; }
-#battery.charging           { color: @teal; }
-#battery.warning:not(.charging)  { color: @peach; }
-#battery.critical:not(.charging) { color: @red; }
+#mode                       { color: @warn; }
+#idle_inhibitor             { color: @dim; }
+#idle_inhibitor.activated   { color: @warn; }
+#custom-notifications.dnd,
+#wireplumber.muted          { color: @dim; }
+#network.disconnected       { color: @crit; }
+#battery.warning:not(.charging)  { color: @warn; }
+#battery.critical:not(.charging) { color: @crit; }
 
 tooltip {
-    background: @mantle;
-    border: 2px solid @surface1;
+    background: @bg;
+    border: 1px solid @raised;
 }
 tooltip label {
-    color: @text;
+    color: @fg;
 }
 
 #tray > .needs-attention {
-    background: @red;
+    background: @crit;
 }

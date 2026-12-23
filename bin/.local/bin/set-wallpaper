@@ -1,17 +1,18 @@
 #!/usr/bin/env bash
-# Set a random wallpaper matching the current theme.
+# Pick a random wallpaper for the current theme and save it for that mode.
 # Usage: set-wallpaper
 set -euo pipefail
 
 walls="$HOME/Pictures/wallpapers"
 state="${XDG_STATE_HOME:-$HOME/.local/state}/theme"
-link="$state/wallpaper"
+active_link="$state/wallpaper"
 
 case "$("$(dirname "$0")/toggle-theme" get)" in
     latte) mode=light ;;
     *)     mode=dark ;;
 esac
 
+mode_link="$state/wallpaper-$mode"
 dir="$walls/$mode"
 
 if [[ ! -d $dir ]]; then
@@ -19,8 +20,8 @@ if [[ ! -d $dir ]]; then
     exit 1
 fi
 
-# Pick a random image, excluding the current one.
-current=$(readlink "$link" 2>/dev/null || true)
+# Exclude the current wallpaper for this mode.
+current=$(readlink "$mode_link" 2>/dev/null || true)
 
 mapfile -d '' images < <(find "$dir" -type f -print0)
 
@@ -37,14 +38,14 @@ fi
 new="${candidates[RANDOM % ${#candidates[@]}]}"
 
 mkdir -p "$state"
-ln -sfn -- "$new" "$link"
+ln -sfn -- "$new" "$mode_link"
+ln -sfn -- "$mode_link" "$active_link"
 
 # Restart swaybg using systemd if its service is active.
 if command -v systemctl >/dev/null 2>&1 &&
    systemctl --user is-active --quiet swaybg.service; then
     systemctl --user restart swaybg.service
 else
-    # Non-systemd setup: restart swaybg directly.
     if ! command -v swaybg >/dev/null 2>&1; then
         echo "set-wallpaper: swaybg is not installed." >&2
         exit 1
@@ -52,7 +53,6 @@ else
 
     pkill -x swaybg 2>/dev/null || true
 
-    # Wait for the previous process to exit.
     for _ in {1..20}; do
         pgrep -x swaybg >/dev/null 2>&1 || break
         sleep 0.1
@@ -63,6 +63,6 @@ else
         exit 1
     fi
 
-    swaybg -m fill -i "$link" >/dev/null 2>&1 </dev/null &
+    swaybg -m fill -i "$active_link" >/dev/null 2>&1 </dev/null &
 fi
 

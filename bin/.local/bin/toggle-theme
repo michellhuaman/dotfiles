@@ -1,11 +1,8 @@
 #!/bin/sh
-# Toggle the desktop between Catppuccin Mocha (dark) and Latte (light).
+# Toggle Alacritty, GTK, icons, cursor, and wallpaper between dark and light themes.
+# Waybar, fuzzel, mako, sway, and swaylock use a fixed neutral theme.
 # Usage: toggle-theme [get|toggle|dark|light|sync]
 set -eu
-
-# Accent used by fuzzel and mako. Any of: rosewater flamingo pink mauve red
-# maroon peach yellow green teal sky sapphire blue lavender
-ACCENT=mauve
 
 CFG="$HOME/.config"
 STATE="${XDG_STATE_HOME:-$HOME/.local/state}/theme"
@@ -22,48 +19,61 @@ link() { ln -sfn "$1" "$2"; }   # link TARGET LINKNAME
 
 apply() {   # $1 = dark|light
     if [ "$1" = light ]; then
-        f=latte; scheme=prefer-light; gtk=adw-gtk3;      icons=Papirus-Light
+        f=latte; scheme=prefer-light; gtk=adw-gtk3;      icons=Papirus-Light; cursor=Bibata-Modern-Ice
     else
-        f=mocha; scheme=prefer-dark;  gtk=adw-gtk3-dark; icons=Papirus-Dark
+        f=mocha; scheme=prefer-dark;  gtk=adw-gtk3-dark; icons=Papirus-Dark;  cursor=Bibata-Modern-Classic
     fi
 
-    # Repoint the untracked theme files in the state folder
-    link "$CFG/waybar/themes/$f.css"                             "$STATE/waybar.css"
-    link "$CFG/alacritty/themes/catppuccin-$f.toml"              "$STATE/alacritty.toml"
-    link "$CFG/fuzzel/themes/catppuccin-$f/$ACCENT.ini"          "$STATE/fuzzel.ini"
-    link "$CFG/mako/themes/catppuccin-$f/catppuccin-$f-$ACCENT"  "$STATE/mako"
-    link "$CFG/sway/themes/$f.conf"                              "$STATE/sway.conf"
+    # Repoint Alacritty theme
+    link "$CFG/alacritty/themes/catppuccin-$f.toml" "$STATE/alacritty.toml"
 
-    # Swaylock has no include support: build one file (later lines override earlier ones)
-    { cat "$CFG/swaylock/base.conf"; echo; cat "$CFG/swaylock/themes/$f.conf"; } \
-        > "$STATE/swaylock.conf.tmp"
-    mv "$STATE/swaylock.conf.tmp" "$STATE/swaylock.conf"
+    # Sway cursor (live update, no config reload needed)
+    swaymsg "seat seat0 xcursor_theme $cursor 24" >/dev/null 2>&1 || true
 
     # GTK / libadwaita
     gsettings set org.gnome.desktop.interface color-scheme "$scheme" 2>/dev/null || true
     gsettings set org.gnome.desktop.interface gtk-theme "$gtk" 2>/dev/null || true
     gsettings set org.gnome.desktop.interface icon-theme "$icons" 2>/dev/null || true
+    gsettings set org.gnome.desktop.interface cursor-theme "$cursor" 2>/dev/null || true
+}
+
+apply_wallpaper() {   # $1 = dark|light
+    mode_link="$STATE/wallpaper-$1"
+    active_link="$STATE/wallpaper"
+
+    if [ ! -e "$mode_link" ]; then
+        "$(dirname "$0")/set-wallpaper" || true
+        return
+    fi
+
+    ln -sfn -- "$mode_link" "$active_link"
+
+    if command -v systemctl >/dev/null 2>&1 &&
+       systemctl --user is-active --quiet swaybg.service; then
+        systemctl --user restart swaybg.service
+    else
+        pkill -x swaybg 2>/dev/null || true
+        swaybg -m fill -i "$active_link" >/dev/null 2>&1 </dev/null &
+    fi
 }
 
 reload_apps() {
-    touch "$CFG/alacritty/alacritty.toml"                        # makes alacritty re-read its imports
-    systemctl --user kill -s SIGUSR2 waybar.service 2>/dev/null || true
-    makoctl reload 2>/dev/null || true
-    swaymsg reload >/dev/null 2>&1 || true                       # keep last
+    touch "$CFG/alacritty/alacritty.toml"   # makes alacritty re-read its imports
 }
 
 case "${1:-get}" in
     toggle)
-        if [ "$(current)" = dark ]; then apply light; else apply dark; fi
+        if [ "$(current)" = dark ]; then target=light; else target=dark; fi
+        apply "$target"
         reload_apps
-        "$(dirname "$0")/set-wallpaper" || true
+        apply_wallpaper "$target"
         ;;
     dark|light)
         apply "$1"
         reload_apps
-        "$(dirname "$0")/set-wallpaper" || true
+        apply_wallpaper "$1"
         ;;
-    sync)   # make pointers match the current gsettings value, no reloads
+    sync)   # make pointers and cursor match the current gsettings value, no reloads
         apply "$(current)"
         ;;
     get)
@@ -74,3 +84,4 @@ case "${1:-get}" in
         exit 1
         ;;
 esac
+
