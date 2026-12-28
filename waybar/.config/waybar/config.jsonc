@@ -17,15 +17,15 @@
         "tray"
     ],
 
-    // One shared pill for both toggles (styled as #toggles).
+    // Power profile, idle inhibitor and notification toggles.
     "group/toggles": {
         "orientation": "inherit",
-        "modules": ["idle_inhibitor", "custom/notifications"]
+        "modules": ["power-profiles-daemon", "idle_inhibitor", "custom/notifications"]
     },
-    // One shared pill for system status (styled as #system).
+    // System status.
     "group/system": {
         "orientation": "inherit",
-        "modules": ["power-profiles-daemon", "cpu", "memory", "battery"]
+        "modules": ["cpu", "memory", "battery"]
     },
     "sway/workspaces": {
         "format": "{name}"
@@ -46,7 +46,7 @@
         "spacing": 8
     },
     "sway/language": {
-        "format": "󰌌 {short} {variant}",
+        "format": "{short} {variant}",
         "on-click": "swaymsg input type:keyboard xkb_switch_layout next"
     },
     "idle_inhibitor": {
@@ -67,26 +67,27 @@
         "on-click-right": "makoctl restore"
     },
     "wireplumber": {
-        "format": "{icon} {volume}%",
+	"format": "󰕾 {volume}%",
         "format-muted": "󰖁 muted",
-        "format-icons": ["󰕿", "󰖀", "󰕾"],
         "on-click-right": "flatpak run org.pulseaudio.pavucontrol",
         "on-click": "wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle",
         "on-scroll-up": "wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%+ -l 1.0",
         "on-scroll-down": "wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%-"
     },
     "network": {
-        "format-wifi": "  {essid}",
+        "format-wifi": "󰖩",
         "format-ethernet": "󰈀 {ipaddr}",
         "format-disconnected": "󰖪 offline",
-        "tooltip-format": "{ifname}: {ipaddr}/{cidr} via {gwaddr}"
+        "tooltip-format": "{ifname}: {ipaddr}/{cidr} via {gwaddr}",
+	"tooltip-format-wifi": "{essid} ({signalStrength}%)\n{ipaddr}",
+        "tooltip-format-disconnected": "Disconnected"
     },
     "cpu": {
-        "format": " {usage}%",
+        "format": "CPU:{usage}%",
         "interval": 5
     },
     "memory": {
-        "format": "󰍛 {percentage}%",
+        "format": "RAM:{percentage}%",
         "interval": 5
     },
     "power-profiles-daemon": {
@@ -102,8 +103,7 @@
     },
     "battery": {
         "states": { "warning": 25, "critical": 10 },
-        "format": "{icon} {capacity}%",
-        "format-charging": "󰂄 {capacity}%",
-        "format-icons": ["", "", "", "", ""]
+	"format": "{capacity}%",
+        "format-charging": "󰂄 {capacity}%"
     }
 }

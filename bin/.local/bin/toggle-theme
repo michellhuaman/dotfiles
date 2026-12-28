@@ -5,6 +5,7 @@
 set -eu
 
 CFG="$HOME/.config"
+ALACRITTY_THEME=everforest
 STATE="${XDG_STATE_HOME:-$HOME/.local/state}/theme"
 mkdir -p "$STATE"
 
@@ -19,13 +20,13 @@ link() { ln -sfn "$1" "$2"; }   # link TARGET LINKNAME
 
 apply() {   # $1 = dark|light
     if [ "$1" = light ]; then
-        f=latte; scheme=prefer-light; gtk=adw-gtk3;      icons=Papirus-Light; cursor=Bibata-Modern-Ice
+        f=light; scheme=prefer-light; gtk=adw-gtk3;      icons=Papirus-Light; cursor=Bibata-Modern-Ice
     else
-        f=mocha; scheme=prefer-dark;  gtk=adw-gtk3-dark; icons=Papirus-Dark;  cursor=Bibata-Modern-Classic
+        f=dark; scheme=prefer-dark;  gtk=adw-gtk3-dark; icons=Papirus-Dark;  cursor=Bibata-Modern-Classic
     fi
 
     # Repoint Alacritty theme
-    link "$CFG/alacritty/themes/catppuccin-$f.toml" "$STATE/alacritty.toml"
+    link "$CFG/alacritty/themes/$ALACRITTY_THEME-$f.toml" "$STATE/alacritty.toml"
 
     # Sway cursor (live update, no config reload needed)
     swaymsg "seat seat0 xcursor_theme $cursor 24" >/dev/null 2>&1 || true

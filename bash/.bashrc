@@ -24,10 +24,6 @@ alias update-fw='sudo fwupdmgr refresh; sudo fwupdmgr update'
 update() {
   if command -v dnf >/dev/null; then
     sudo dnf upgrade --refresh
-  elif command -v paru >/dev/null; then
-    paru
-  else
-    sudo pacman -Syu
   fi
 
   if command -v flatpak >/dev/null; then

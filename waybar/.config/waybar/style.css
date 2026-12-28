@@ -26,7 +26,6 @@ window#waybar {
     color: @dim;
     background: transparent;
 }
-#workspaces button.active,
 #workspaces button.focused {
     color: @fg;
     background: @raised;
@@ -60,6 +59,8 @@ window#waybar {
 #battery {
     padding: 0 6px;
 }
+
+#power-profiles-daemon { padding-right: 3px; }
 
 #mode                       { color: @warn; }
 #idle_inhibitor             { color: @dim; }
