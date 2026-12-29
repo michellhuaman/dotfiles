@@ -103,7 +103,7 @@
     },
     "battery": {
         "states": { "warning": 25, "critical": 10 },
-	"format": "{capacity}%",
+	"format": "BAT:{capacity}%",
         "format-charging": "󰂄 {capacity}%"
     }
 }
